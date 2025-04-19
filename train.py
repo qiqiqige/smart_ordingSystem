@@ -8,7 +8,7 @@ from torch.utils.data import Dataset, DataLoader
 from torch.nn.utils.rnn import pad_sequence
 import math
 from torch.nn import MultiheadAttention
-
+import jieba
 # 文本预处理（构建词表）
 class TextProcessor:
     def __init__(self, csv_path):
@@ -19,7 +19,8 @@ class TextProcessor:
     def build_vocab(self, csv_path):
         df = pd.read_csv(csv_path)
         all_text = ' '.join(df['transcript'].tolist())
-        tokens = sorted(set(all_text.split()))
+        # 使用 Jieba 进行分词
+        tokens = sorted(set(jieba.lcut(all_text)))
         self.vocab = {token: idx + 4 for idx, token in enumerate(tokens)}
         self.vocab['<pad>'] = 0
         self.vocab['<sos>'] = 1
@@ -28,12 +29,15 @@ class TextProcessor:
         self.vocab_size = len(self.vocab)
 
     def text_to_ids(self, text):
-        return [self.vocab.get(token, self.vocab['<unk>']) for token in text.split()]
+        # 使用 Jieba 进行分词
+        words = jieba.lcut(text)
+        return [self.vocab.get(word, self.vocab['<unk>']) for word in words]
 
     def ids_to_text(self, ids):
         inv_vocab = {idx: token for token, idx in self.vocab.items()}
-        return ' '.join([inv_vocab[idx] for idx in ids if idx not in [self.vocab['<sos>'], self.vocab['<eos>'], self.vocab['<pad>']]])
-
+        # 过滤特殊标记
+        words = [inv_vocab[idx] for idx in ids if idx not in [self.vocab['<sos>'], self.vocab['<eos>'], self.vocab['<pad>']]]
+        return ''.join(words)  # 如果不需要空格分隔，可以直接连接字符串
 # 数据集与数据加载器
 class AudioTextDataset(Dataset):
     def __init__(self, csv_path, audio_dir, sample_rate, n_mels):

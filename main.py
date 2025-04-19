@@ -1,14 +1,16 @@
 import os
 import torch
+from torch.fx.experimental.partitioner_utils import Device
+
 from train import load_model, train_model, create_dataset_dataloader, create_model
 from eval import evaluate_model
 from train import TextProcessor
-
+import predict
 # 路径配置（使用绝对路径避免混乱）
 AUDIO_DIR = "E:/pythonproject/smart_orderSystem/sampled_dataset"
 CSV_PATH = "E:/pythonproject/smart_orderSystem/dataset.csv"
 OUTPUT_MODEL_PATH = "transformer_model.pth"
-
+OUTPUT_CSV_PATH = "result.csv"
 # 超参数（集中管理，避免硬编码）
 CONFIG = {
     "SAMPLE_RATE": 16000,
@@ -61,3 +63,4 @@ if __name__ == "__main__":
         )
 
     evaluate_model(model, dataloader, text_processor, CONFIG["DEVICE"])
+    predict.predict_and_save_to_csv(model, AUDIO_DIR, CSV_PATH, text_processor, CONFIG["DEVICE"], OUTPUT_CSV_PATH)
