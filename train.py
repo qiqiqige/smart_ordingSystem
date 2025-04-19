@@ -227,7 +227,7 @@ def train_model(model, num_epochs, dataloader, device, text_processor, learning_
     optimizer = get_optimizer(model, learning_rate)
     for epoch in range(1, num_epochs + 1):
         epoch_loss = train(model, dataloader, device, text_processor, optimizer)
-        if epoch % 100 == 0:
+        if epoch % 50 == 0:
             print(f"Epoch {epoch}, Loss: {epoch_loss:.4f}")
     torch.save(model.state_dict(), "transformer_model.pth")
     print(f"Model saved to transformer_model.pth")

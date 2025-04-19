@@ -13,18 +13,18 @@ OUTPUT_MODEL_PATH = "transformer_model.pth"
 OUTPUT_CSV_PATH = "result.csv"
 # 超参数（集中管理，避免硬编码）
 CONFIG = {
-    "SAMPLE_RATE": 16000,
+    "SAMPLE_RATE": 20200,
     "N_MELS": 80,
     "MAX_TEXT_LENGTH": 50,
-    "BATCH_SIZE": 32,  # 增大批次大小提高稳定性
+    "BATCH_SIZE": 16,  # 增大批次大小提高稳定性
     "D_MODEL": 384,  # 增加模型维度
     "NHEAD": 8,  # 增加注意力头数
-    "NUM_ENC_LAYERS": 4,  # 减少层数防止过拟合
-    "NUM_DEC_LAYERS": 4,
+    "NUM_ENC_LAYERS": 6,  # 减少层数防止过拟合
+    "NUM_DEC_LAYERS": 6,
     "DIM_FEEDFORWARD": 1024,  # 增大前馈网络维度
     "DROPOUT": 0.2,  # 增加dropout防止过拟合
     "LEARNING_RATE": 1e-5,  # 降低学习率
-    "NUM_EPOCHS": 300,  # 合理训练轮数
+    "NUM_EPOCHS": 400,  # 合理训练轮数
     "DEVICE": torch.device("cuda" if torch.cuda.is_available() else "cpu")
 }
 
