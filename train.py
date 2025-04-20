@@ -9,35 +9,32 @@ from torch.nn.utils.rnn import pad_sequence
 import math
 from torch.nn import MultiheadAttention
 import jieba
+import random
+from collections import Counter
 # 文本预处理（构建词表）
+
+
+
 class TextProcessor:
     def __init__(self, csv_path):
-        self.vocab = {}
-        self.vocab_size = 0
+        self.vocab = {"<pad>": 0, "<sos>": 1, "<eos>": 2, "<unk>": 3}
+        self.vocab_size = 4
         self.build_vocab(csv_path)
 
     def build_vocab(self, csv_path):
         df = pd.read_csv(csv_path)
-        all_text = ' '.join(df['transcript'].tolist())
-        # 使用 Jieba 进行分词
-        tokens = sorted(set(jieba.lcut(all_text)))
-        self.vocab = {token: idx + 4 for idx, token in enumerate(tokens)}
-        self.vocab['<pad>'] = 0
-        self.vocab['<sos>'] = 1
-        self.vocab['<eos>'] = 2
-        self.vocab['<unk>'] = 3
+        all_text = ' '.join(df['transcript'].tolist())  # 保持空格分隔，用于jieba分词
+        tokens = jieba.lcut(all_text)  # 正确分词
+        token_counts = Counter(tokens)
+        # 过滤低频词（出现<2次的视为<unk>）
+        filtered_tokens = [token for token, cnt in token_counts.items() if cnt >= 2]
+        self.vocab.update({token: idx + 4 for idx, token in enumerate(sorted(filtered_tokens))})
         self.vocab_size = len(self.vocab)
 
     def text_to_ids(self, text):
-        # 使用 Jieba 进行分词
-        words = jieba.lcut(text)
-        return [self.vocab.get(word, self.vocab['<unk>']) for word in words]
+        words = jieba.lcut(text)  # 预测时与训练时一致的分词方式
+        return [self.vocab.get(word, self.vocab["<unk>"]) for word in words]
 
-    def ids_to_text(self, ids):
-        inv_vocab = {idx: token for token, idx in self.vocab.items()}
-        # 过滤特殊标记
-        words = [inv_vocab[idx] for idx in ids if idx not in [self.vocab['<sos>'], self.vocab['<eos>'], self.vocab['<pad>']]]
-        return ''.join(words)  # 如果不需要空格分隔，可以直接连接字符串
 # 数据集与数据加载器
 class AudioTextDataset(Dataset):
     def __init__(self, csv_path, audio_dir, sample_rate, n_mels):
@@ -54,6 +51,16 @@ class AudioTextDataset(Dataset):
         file_name = self.df.iloc[idx]['file_name']
         audio_path = os.path.join(self.audio_dir, file_name)
         audio, _ = librosa.load(audio_path, sr=self.sample_rate)
+
+        # 数据增强：随机改变音高
+        if random.random() < 0.5:
+            audio = librosa.effects.pitch_shift(audio, sr=self.sample_rate, n_steps=random.randint(-3, 3))
+
+        # 数据增强：随机改变速度
+        if random.random() < 0.5:
+            rate = random.uniform(0.8, 1.2)
+            audio = librosa.effects.time_stretch(audio, rate=rate)
+
         mel_spec = librosa.feature.melspectrogram(
             y=audio, sr=self.sample_rate, n_mels=self.n_mels, n_fft=512, hop_length=256
         )
@@ -202,7 +209,7 @@ def load_model(model, model_path):
     return model
 
 # 训练循环
-def train(model, dataloader, device, text_processor, optimizer):
+def train(model, dataloader, device, text_processor, optimizer, scheduler):
     criterion = nn.CrossEntropyLoss(ignore_index=text_processor.vocab['<pad>'])
     model.train()
     total_loss = 0
@@ -220,14 +227,15 @@ def train(model, dataloader, device, text_processor, optimizer):
         loss.backward()
         optimizer.step()
         total_loss += loss.item()
+    scheduler.step()
     return total_loss / len(dataloader)
 
 # 训练模型
 def train_model(model, num_epochs, dataloader, device, text_processor, learning_rate):
     optimizer = get_optimizer(model, learning_rate)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=100, gamma=0.1)
     for epoch in range(1, num_epochs + 1):
-        epoch_loss = train(model, dataloader, device, text_processor, optimizer)
-        if epoch % 50 == 0:
-            print(f"Epoch {epoch}, Loss: {epoch_loss:.4f}")
+        epoch_loss = train(model, dataloader, device, text_processor, optimizer, scheduler)
+        print(f"Epoch {epoch}, Loss: {epoch_loss:.4f}")
     torch.save(model.state_dict(), "transformer_model.pth")
     print(f"Model saved to transformer_model.pth")

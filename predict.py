@@ -34,25 +34,30 @@ def evaluate_model(model, dataloader, text_processor, device):
         accuracy = correct / total
     print(f"Model accuracy: {accuracy:.4f}")
 
-def predict_single(model, mel_spec, text_processor, device):
+
+def predict_single(model, mel_spec, text_processor, device, max_length=50, temperature=0.7):
     model.eval()
     with torch.no_grad():
         mel_spec = mel_spec.unsqueeze(0).to(device)
-        audio_mask = None
         tgt = torch.tensor([[text_processor.vocab['<sos>']]], dtype=torch.long).to(device)
         output = []
-        for _ in range(50):
+
+        for _ in range(max_length):
             tgt_length = tgt.size(1)
             tgt_mask = torch.triu(torch.ones((tgt_length, tgt_length), dtype=torch.bool), diagonal=1).to(device)
-            memory = model.encode(mel_spec, audio_mask)
+            memory = model.encode(mel_spec, None)
             out = model.decode(tgt, memory, tgt_mask)
-            logits = model.fc_out(out[:, -1, :])
-            pred_token = torch.argmax(logits, dim=-1).item()
+            logits = model.fc_out(out[:, -1, :]) / temperature  # 温度采样软化输出分布
+            probs = torch.softmax(logits, dim=-1)
+            pred_token = torch.multinomial(probs, num_samples=1).item()  # 多项式采样而非贪心
+
             output.append(pred_token)
             tgt = torch.cat([tgt, torch.tensor([[pred_token]], dtype=torch.long).to(device)], dim=1)
-            if pred_token == text_processor.vocab['<eos>']:
+
+            if pred_token == text_processor.vocab['<eos>']:  # 正确识别终止符
                 break
-    return text_processor.ids_to_text(output)
+
+        return text_processor.ids_to_text(output)
 
 def predict_and_save_to_csv(model, audio_dir, csv_path, text_processor, device, output_csv_path):
     df = pd.read_csv(csv_path)

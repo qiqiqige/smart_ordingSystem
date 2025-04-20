@@ -16,15 +16,15 @@ CONFIG = {
     "SAMPLE_RATE": 20200,
     "N_MELS": 80,
     "MAX_TEXT_LENGTH": 50,
-    "BATCH_SIZE": 16,  # 增大批次大小提高稳定性
-    "D_MODEL": 384,  # 增加模型维度
+    "BATCH_SIZE": 4,  # 增大批次大小提高稳定性
+    "D_MODEL": 512,  # 增加模型维度
     "NHEAD": 8,  # 增加注意力头数
-    "NUM_ENC_LAYERS": 6,  # 减少层数防止过拟合
-    "NUM_DEC_LAYERS": 6,
-    "DIM_FEEDFORWARD": 1024,  # 增大前馈网络维度
+    "NUM_ENC_LAYERS": 8,  # 增加层数提高模型复杂度
+    "NUM_DEC_LAYERS": 8,
+    "DIM_FEEDFORWARD": 2048,  # 增大前馈网络维度
     "DROPOUT": 0.2,  # 增加dropout防止过拟合
-    "LEARNING_RATE": 1e-5,  # 降低学习率
-    "NUM_EPOCHS": 400,  # 合理训练轮数
+    "LEARNING_RATE": 3e-4,  # 降低学习率
+    "NUM_EPOCHS": 50,  # 合理训练轮数
     "DEVICE": torch.device("cuda" if torch.cuda.is_available() else "cpu")
 }
 
