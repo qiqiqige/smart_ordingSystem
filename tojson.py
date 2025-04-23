@@ -27,7 +27,7 @@ def convert_to_json(input_file: str, output_file: str) -> None:
 
 
 if __name__ == "__main__":
-    input_txt = 'E:\pythonproject\smart_orderSystem\output.txt'  # 输入txt文件路径
+    input_txt = 'E:\pythonproject\smart_orderSystem\output.csv'  # 输入txt文件路径
     output_json = 'output.json'  # 输出json文件路径
     convert_to_json(input_txt, output_json)
     print(f"转换完成，结果已保存到 {output_json}")

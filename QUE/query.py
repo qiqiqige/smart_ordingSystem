@@ -50,7 +50,6 @@ def query_rewriting(input_text, menu_items, menu_embeddings):
 def process_data(data_file, menu_items, menu_embeddings, output_file):
     results = []
     with open(data_file, 'r', encoding='utf-8') as file:
-        reader = csv.DictReader(file)
         total_rows = sum(1 for _ in file)  # 计算总行数
         file.seek(0)  # 将文件指针重置到文件开头
         reader = csv.DictReader(file)  # 重新初始化读取器
